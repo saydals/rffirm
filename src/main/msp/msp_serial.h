@@ -26,6 +26,8 @@
 
 #include "msp/msp.h"
 
+#include "common/utils.h"
+
 // Each MSP port requires state and a receive buffer, revisit this default if someone needs more than 3 MSP ports.
 #define MAX_MSP_PORT_COUNT 3
 
@@ -68,7 +70,18 @@ typedef enum {
 } mspPendingSystemRequest_e;
 
 #define MSP_PORT_INBUF_SIZE 192
-#define MSP_PORT_OUTBUF_SIZE_MIN 320
+#define MSP_PORT_OUTBUF_SIZE_MIN 768 // 2026-07-13: 320 -> 768.
+                                      // MSP_ADJUSTMENT_RANGES 응답이 42 entries x 14 bytes
+                                      // = 약 597 bytes로 기존 320/512 버퍼를 초과하여
+                                      // BLE 연결 시 탭 로딩 실패/크래시 발생. 여유를 두어 768로 설정.
+
+// 컴파일 타임 안전장치: MSP_ADJUSTMENT_RANGES 응답 크기가 출력 버퍼를 넘지 않도록 강제.
+// 이 assert가 실패하면 MAX_ADJUSTMENT_RANGE_COUNT 또는 adjustmentRange_t 구조체가
+// 변경된 것이므로, MSP_PORT_OUTBUF_SIZE_MIN도 함께 올려야 한다.
+// 14 = adjustmentRange_t의 직렬화 크기(바이트), 16 = MSPv2 헤더/CRC 여유분.
+#include "pg/adjustments.h"
+#define MSP_ADJUSTMENT_RANGES_RESPONSE_SIZE (MAX_ADJUSTMENT_RANGE_COUNT * 14 + 16)
+STATIC_ASSERT(MSP_ADJUSTMENT_RANGES_RESPONSE_SIZE <= MSP_PORT_OUTBUF_SIZE_MIN, msp_adjustment_ranges_overflow);
 
 #ifdef USE_FLASHFS
 #define MSP_PORT_DATAFLASH_BUFFER_SIZE 4096
