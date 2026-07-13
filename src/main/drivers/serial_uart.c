@@ -28,6 +28,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "common/maths.h"
+
 #include "platform.h"
 
 #ifdef USE_UART
@@ -265,6 +267,38 @@ static uint8_t uartRead(serialPort_t *instance)
     return ch;
 }
 
+static void uartBeginWrite(serialPort_t *instance)
+{
+    uartPort_t *uartPort = (uartPort_t *)instance;
+    (void)uartPort;
+
+#ifdef USE_DMA
+    /* DMA mode: no need to disable interrupts */
+#else
+    #ifdef USE_HAL_DRIVER
+    __HAL_UART_DISABLE_IT(&uartPort->Handle, UART_IT_TXE);
+    #else
+    USART_ITConfig(uartPort->USARTx, USART_IT_TXE, DISABLE);
+    #endif
+#endif
+}
+
+static void uartWriteBuf(serialPort_t *instance, const void *data, int count)
+{
+    uartPort_t *uartPort = (uartPort_t *)instance;
+
+    const uint8_t *bytePtr = (const uint8_t *)data;
+
+    while (count > 0) {
+        const int spaceToEnd = uartPort->port.txBufferSize - uartPort->port.txBufferHead;
+        const int chunkSize = MIN(spaceToEnd, count);
+        memcpy((void *)&uartPort->port.txBuffer[uartPort->port.txBufferHead], bytePtr, chunkSize);
+        bytePtr += chunkSize;
+        uartPort->port.txBufferHead = (uartPort->port.txBufferHead + chunkSize) % uartPort->port.txBufferSize;
+        count -= chunkSize;
+    }
+}
+
 static void uartWrite(serialPort_t *instance, uint8_t ch)
 {
     uartPort_t *uartPort = (uartPort_t *)instance;
@@ -291,6 +325,24 @@ static void uartWrite(serialPort_t *instance, uint8_t ch)
     }
 }
 
+static void uartEndWrite(serialPort_t *instance)
+{
+    uartPort_t *uartPort = (uartPort_t *)instance;
+
+#ifdef USE_DMA
+    if (uartPort->txDMAResource) {
+        uartTryStartTxDMA(uartPort);
+    } else
+#endif
+    {
+#ifdef USE_HAL_DRIVER
+        __HAL_UART_ENABLE_IT(&uartPort->Handle, UART_IT_TXE);
+#else
+        USART_ITConfig(uartPort->USARTx, USART_IT_TXE, ENABLE);
+#endif
+    }
+}
+
 const struct serialPortVTable uartVTable[] = {
     {
         .serialWrite = uartWrite,
@@ -302,9 +354,9 @@ const struct serialPortVTable uartVTable[] = {
         .setMode = uartSetMode,
         .setCtrlLineStateCb = NULL,
         .setBaudRateCb = NULL,
-        .writeBuf = NULL,
-        .beginWrite = NULL,
-        .endWrite = NULL,
+        .writeBuf = uartWriteBuf,
+        .beginWrite = uartBeginWrite,
+        .endWrite = uartEndWrite,
     }
 };
 
