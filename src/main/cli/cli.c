@@ -401,6 +401,7 @@ static void cliWriterFlushInternal(bufWriter_t *writer)
     if (writer && writer->at != 0) {
         serialPort_t *port = (serialPort_t *)writer->arg;
         for (int i = 0; i < writer->at; i++) {
+            while (!serialTxBytesFree(port)) { };
             serialWrite(port, writer->data[i]);
         }
         writer->at = 0;
