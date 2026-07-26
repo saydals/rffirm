@@ -117,7 +117,7 @@
 #define CURRENT_METER_SCALE_DEFAULT 150
 
 // *************** Features **********************
-#define DEFAULT_FEATURES        (FEATURE_RX_SERIAL | FEATURE_LED_STRIP | FEATURE_GOVERNOR | FEATURE_RPM_FILTER)
+#define DEFAULT_FEATURES        (FEATURE_RX_SERIAL)
 
 // *************** Target IO **********************
 #define TARGET_IO_PORTA         0xffff
@@ -125,7 +125,7 @@
 #define TARGET_IO_PORTC         0xffff
 #define TARGET_IO_PORTD         (BIT(2))
 
-#define USABLE_TIMER_CHANNEL_COUNT 14
+#define USABLE_TIMER_CHANNEL_COUNT 13
 #define USED_TIMERS             (TIM_N(1)|TIM_N(2)|TIM_N(3)|TIM_N(4)|TIM_N(5)|TIM_N(8)|TIM_N(12))
 
 #define MAX_PWM_OUTPUT_PORTS    6
