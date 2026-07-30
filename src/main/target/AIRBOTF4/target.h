@@ -20,8 +20,8 @@
 
 #pragma once
 
-#define TARGET_BOARD_IDENTIFIER "ARF4"
-#define USBD_PRODUCT_STRING     "AirbotF4"
+#define TARGET_BOARD_IDENTIFIER "AIRB"
+#define USBD_PRODUCT_STRING  "AirbotF4"
 
 #define LED0_PIN                PB5
 
@@ -54,21 +54,34 @@
 #define USE_ACC_SPI_MPU6500
 
 // *************** Baro **************************
-#define USE_BARO
-#define USE_BARO_SPI_BMP280
+#define USE_I2C
+#define USE_I2C_DEVICE_2
+#define I2C2_SCL                PB10
+#define I2C2_SDA                PB11
 
-// *************** Flash **************************
+#define USE_BARO
+#define USE_BARO_BMP280
+#define USE_BARO_BMP085
+#define USE_BARO_MS5611
+#define USE_BARO_SPI_BMP280
+#define BARO_CS_PIN             PC13
+#define BARO_SPI_INSTANCE       SPI1
+
+// *************** FLASH **************************
+#define USE_SPI_DEVICE_3
+#define SPI3_SCK_PIN            PC10
+#define SPI3_MISO_PIN           PC11
+#define SPI3_MOSI_PIN           PC12
+
 #define USE_FLASHFS
 #define USE_FLASH_M25P16
 #define FLASH_CS_PIN            PB3
 #define FLASH_SPI_INSTANCE      SPI3
 
-// *************** OSD ****************************
+// *************** OSD *****************************
 #define USE_MAX7456
-#define MAX7456_SPI_INSTANCE    SPI2
-#define MAX7456_SPI_CS_PIN      PB12
 
-// *************** UART ****************************
+// *************** UART *****************************
 #define USE_VCP
 #define USB_DETECT_PIN          PC5
 #define USE_USB_DETECT
@@ -77,49 +90,47 @@
 #define UART1_RX_PIN            PA10
 #define UART1_TX_PIN            PA9
 
-#define USE_UART4
-#define UART4_TX_PIN            PA0
-#define UART4_RX_PIN            PA1
+#define USE_UART3
+#define UART3_RX_PIN            PB11
+#define UART3_TX_PIN            PB10
 
-#define USE_UART5
-#define UART5_RX_PIN            PD2
-#define UART5_TX_PIN            PC12
+#define USE_UART4
+#define UART4_RX_PIN            PA1
+#define UART4_TX_PIN            PA0
 
 #define USE_UART6
-#define UART6_TX_PIN            PC6
 #define UART6_RX_PIN            PC7
+#define UART6_TX_PIN            PC6
+
+#define USE_SOFTSERIAL1
+#define USE_SOFTSERIAL2
 
 #define SERIAL_PORT_COUNT       7
 
-#define DEFAULT_RX_TYPE         RX_TYPE_SERIAL
+#define DEFAULT_RX_FEATURE      FEATURE_RX_SERIAL
 #define SERIALRX_PROVIDER       SERIALRX_SBUS
 #define SERIALRX_UART           SERIAL_PORT_USART1
 
-// *************** I2C ****************************
-#define USE_I2C
-#define USE_I2C_DEVICE_2
-#define I2C2_SCL                PB10
-#define I2C2_SDA                PB11
-
-// *************** ADC ****************************
+// *************** ADC *****************************
 #define USE_ADC
 #define ADC_INSTANCE            ADC1
-#define ADC1_DMA_OPT            0
+#define ADC1_DMA_OPT            1
 
 #define VBAT_ADC_PIN            PC2
 #define CURRENT_METER_ADC_PIN   PC1
 
-#define VBAT_ADC_CHANNEL        ADC_CHN_1
-#define CURRENT_METER_ADC_CHANNEL ADC_CHN_2
-
+#define DEFAULT_FEATURES        (FEATURE_OSD | FEATURE_TELEMETRY | FEATURE_SOFTSERIAL)
 #define DEFAULT_VOLTAGE_METER_SOURCE    VOLTAGE_METER_ADC
 #define DEFAULT_CURRENT_METER_SOURCE    CURRENT_METER_ADC
-#define CURRENT_METER_SCALE_DEFAULT 150
 
-// *************** Features **********************
-#define DEFAULT_FEATURES        (FEATURE_RX_SERIAL)
+#define USE_PINIO
+#define PINIO1_PIN              PC8
 
-// *************** Target IO **********************
+#define USE_ESCSERIAL
+#define ESCSERIAL_TIMER_TX_PIN  PB14
+
+#define SYSTEM_HSE_MHZ          8
+
 #define TARGET_IO_PORTA         0xffff
 #define TARGET_IO_PORTB         0xffff
 #define TARGET_IO_PORTC         0xffff
@@ -127,8 +138,3 @@
 
 #define USABLE_TIMER_CHANNEL_COUNT 13
 #define USED_TIMERS             (TIM_N(1)|TIM_N(2)|TIM_N(3)|TIM_N(4)|TIM_N(5)|TIM_N(8)|TIM_N(12))
-
-#define MAX_PWM_OUTPUT_PORTS    6
-
-#define USE_DSHOT
-#define USE_ESC_SENSOR
