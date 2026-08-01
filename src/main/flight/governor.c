@@ -661,7 +661,16 @@ static void govUpdateLimitedThrottle(void)
     const float minThrottle = fmaxf(gov.idleThrottle, gov.minActiveThrottle);
     const float maxThrottle = gov.maxThrottle;
 
-    gov.throttleOutput = isThrottleOff() ? 0 : constrainf(getThrottle(), minThrottle, maxThrottle);
+    if (isThrottleOff()) {
+        gov.throttleOutput = 0;
+    }
+    else {
+        float throttle = constrainf(getThrottle(), minThrottle, maxThrottle);
+        if (gov.useTorqueAssist) {
+            throttle += throttle * gov.ttaAdd;
+        }
+        gov.throttleOutput = fminf(throttle, gov.maxThrottle);
+    }
 }
 
 
@@ -683,7 +692,7 @@ static void govDirectActiveControl(float minThrottle, float maxThrottle, float u
 
     // TTA effect
     if (gov.useTorqueAssist) {
-        throttle += throttle + throttle * gov.ttaAdd;
+        throttle += throttle * gov.ttaAdd;
     }
 
     // Set output throttle
@@ -1020,7 +1029,12 @@ static void govThrottleBypass(const float *throttleCurve, float minThrottle, flo
     else {
         minThrottle = fmaxf(minThrottle, 1e-6f); // Prevent throttle from going down to 0
 
-        const float throttle = govGetMappedThrottle(throttleCurve, minThrottle, maxThrottle);
+        float throttle = govGetMappedThrottle(throttleCurve, minThrottle, maxThrottle);
+
+        // TTA effect
+        if (gov.useTorqueAssist) {
+            throttle += throttle * gov.ttaAdd;
+        }
 
         if (!gov.bypassActive) {
             // Limit change speed
@@ -1522,7 +1536,7 @@ void INIT_CODE validateAndFixGovernorProfile(void)
 
 static void INIT_CODE govInitTTA(const pidProfile_t *pidProfile)
 {
-    if ((gov.govMode == GOV_MODE_DIRECT || gov.govMode == GOV_MODE_ELECTRIC) &&
+    if ((gov.govMode == GOV_MODE_DIRECT || gov.govMode == GOV_MODE_ELECTRIC || gov.govMode == GOV_MODE_LIMIT) &&
         pidProfile->governor.tta_gain > 0 && pidProfile->governor.tta_limit > 0)
     {
         gov.ttaGain = mixerRotationSign() * pidProfile->governor.tta_gain / -125.0f;
