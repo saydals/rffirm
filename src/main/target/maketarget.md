@@ -13,13 +13,17 @@
 사용자가 "○○ 보드 타겟 만들어줘" 라고 하면 다음 순서로 진행한다.
 
 1. `src/main/target/configs/` 에서 해당 보드의 `.config` 파일을 찾는다. (§1)
-2. 타겟 이름과 디렉토리를 결정하고 생성한다. (§1)
-3. `.config` 를 아래 5개 섹션으로 분해한다. (§2)
+2. **먼저 `grep -c 'define USE_' <config>` 를 실행한다.**
+   - 결과가 `0` 이면 **유니파이드 타겟 config** 다. 센서 칩이 특정되지 않으므로
+     타겟 파일을 만들기 전에 **§4.2 의 분기 절차를 먼저 읽고 방침을 정한다.**
+   - `1` 이상이면 아래 절차를 그대로 진행한다.
+3. 타겟 이름과 디렉토리를 결정하고 생성한다. (§1)
+4. `.config` 를 아래 5개 섹션으로 분해한다. (§2)
    - 헤더 주석(MCU) / `#define USE_*` / `resource` / `timer` + `dma` / `feature` `serial` `set`
-4. `timer` + `dma pin` + `resource` → **target.c** 생성 (§3)
-5. `#define USE_*` + `resource` + `set` + `feature` → **target.h** 생성 (§4)
-6. MCU + `#define USE_*` + `set` → **target.mk** 생성 (§5)
-7. 빌드 검증 및 체크리스트 확인 (§7)
+5. `timer` + `dma pin` + `resource` → **target.c** 생성 (§3)
+6. `#define USE_*` + `resource` + `set` + `feature` → **target.h** 생성 (§4)
+7. MCU + `#define USE_*` + `set` → **target.mk** 생성 (§5)
+8. 빌드 검증 및 체크리스트 확인 (§7)
 
 전체 예시는 §6 에 처음부터 끝까지 실려 있다.
 
@@ -191,7 +195,7 @@ dma pin C06 1
 | resource | TIM_USE_* | 비고 |
 |---|---|---|
 | `MOTOR n <PIN>` | `TIM_USE_MOTOR` | |
-| `SERVO n <PIN>` | `TIM_USE_SERVO` | **Rotorflight 헬기에서 가장 중요** |
+| `SERVO n <PIN>` | `TIM_USE_SERVO` | `.config` 에 있으면 그대로 매핑 |
 | `PPM 1 <PIN>` | `TIM_USE_PPM` | |
 | `PWM n <PIN>` | `TIM_USE_PWM` | |
 | `LED_STRIP 1 <PIN>` | `TIM_USE_LED` | |
@@ -199,12 +203,18 @@ dma pin C06 1
 | `FREQ n <PIN>` | `TIM_USE_FREQ` | RPM 센서 입력 |
 | `BEEPER 1 <PIN>` (타이머 핀일 때) | `TIM_USE_BEEPER` | 보통 GPIO 이므로 target.c 에 넣지 않음 |
 | `ESCSERIAL 1 <PIN>` | (별도 항목 만들지 않음) | target.h 의 `ESCSERIAL_TIMER_TX_PIN` 으로 처리 |
-| 소프트시리얼용 타이머 핀 | `TIM_USE_ANY` | 용도 미지정 |
+| 용도가 정해지지 않은 예비 타이머 핀 | `TIM_USE_ANY` | 꼭 필요할 때만 사용 |
 
-> **Rotorflight 주의**: 원본 `.config` 는 대부분 멀티로터(Betaflight)용이라 `MOTOR 1~8` 로 되어 있다.
-> 헬리콥터용 쓸 보드라면 실제 배선에 맞춰 일부를 `TIM_USE_SERVO` 로 바꾼다.
-> 일반적인 헬기 구성은 **모터 1~2개 + 서보 3~4개** 이다.
-> `.config` 에 `resource SERVO n` 이 있으면 그대로 `TIM_USE_SERVO` 로 매핑한다.
+> **소프트시리얼용 타이머 항목은 만들지 않는다.** Rotorflight 는 소프트시리얼을 사용하지 않는다. (§4.6)
+
+> **원칙: `.config` 에 적힌 대로 그대로 변환한다.**
+> `resource MOTOR n` → `TIM_USE_MOTOR`, `resource SERVO n` → `TIM_USE_SERVO`.
+> 임의로 모터를 서보로(또는 그 반대로) 바꾸지 않는다.
+>
+> 출력 배치를 바꿔야 하는 경우(예: 원본이 멀티로터용이라 `MOTOR 1~8` 뿐인 보드를
+> 헬기 배선에 맞추려는 경우)는 이 문서의 자동 변환 범위를 벗어난다.
+> 타이머 채널 공유, DMA 스트림/채널 충돌, 출력 주파수 제약을 **직접 확인하고 수동으로 수정**해야 한다.
+> 이 작업은 MCU 데이터시트와 `.config` 의 `dma` 섹션을 함께 봐야 하므로 별도 검토가 필요하다.
 
 ### 3.6 작성 순서와 주석
 
@@ -215,7 +225,7 @@ dma pin C06 1
 3. SERVO
 4. PWM
 5. LED_STRIP
-6. 기타(CAMERA_CONTROL, softserial 등)
+6. 기타(CAMERA_CONTROL 등)
 
 ```c
     DEF_TIM(TIM8,  CH1, PC6,  TIM_USE_MOTOR, 0, 1), // MOTOR1
@@ -256,6 +266,112 @@ dma pin C06 1
 
 `USE_GYRO`, `USE_ACC`, `USE_BARO`, `USE_MAG`, `USE_MAX7456` 같은 상위 스위치도 **빠뜨리지 말고 그대로 넣는다.**
 하위 드라이버 매크로만 넣고 상위 스위치를 빼면 센서가 컴파일에서 제외된다.
+
+#### `#define USE_*` 블록이 아예 없는 경우 → 유니파이드 타겟 config
+
+일부 `.config` 에는 `#define USE_*` 블록이 **하나도 없다.** (현재 439개 중 32개)
+`grep -c 'define USE_' <config>` 결과가 `0` 이면 이 경우다.
+
+```bash
+grep -c 'define USE_' src/main/target/configs/RDMS-NEXUS_X.config   # → 0
+```
+
+**이것은 오류가 아니다.** 해당 보드는 **유니파이드 타겟(Unified Target) 펌웨어에 config 를 얹어 쓰는 방식**이라
+config 가 센서 칩을 특정할 필요가 없다. 센서는 **런타임에 자동탐지**된다.
+Rotorflight 네이티브 헬기 보드(`# Rotorflight / ...` 헤더)가 주로 여기에 해당한다.
+
+이런 config 는 **칩 종류를 알 수 없으므로 §5.5 드라이버 매핑표를 적용할 수 없다.**
+아래 두 가지 중 하나를 선택한다.
+
+**방법 A — 유니파이드 타겟을 그대로 쓴다 (권장, 별도 파일 생성 불필요)**
+
+`.config` 헤더의 MCU 이름이 그대로 타겟 이름이다.
+
+```bash
+make -j6 hex TARGET=STM32F7X2     # 헤더가 "# Rotorflight / STM32F7X2" 인 경우
+```
+
+사용 가능한 유니파이드 타겟: `STM32F405` `STM32F411` `STM32F745` `STM32F7X2` `STM32G47X` `STM32H743`
+빌드한 펌웨어를 넣고 컨피규레이터에서 해당 `.config` 를 적용하면 끝이다.
+
+**방법 B — 굳이 레거시 타겟을 만든다**
+
+칩을 모르므로 **자동탐지가 가능하도록 센서 드라이버를 전부 넣어야 한다.**
+`src/main/target/STM32_UNIFIED/target.h` 의 센서 `#define` 블록을 그대로 복사해 온다.
+현재 그 파일이 담고 있는 칩은 다음과 같다.
+
+| 분류 | 칩 |
+|---|---|
+| 자이로/가속도 (8) | MPU6000, MPU6500, ICM20689, ICM42605, ICM42688P, BMI088, BMI270, BMI323 |
+| 기압계 (8) | BMP085, BMP280, BMP388, BMP581, DPS310, LPS, MS5611, QMP6988 |
+| 지자기 (6) | HMC5883, QMC5883, LIS3MDL, AK8963, AK8975, MPU925X_AK8963 |
+| 플래시 (6) | M25P16, W25M, W25M02G, W25M512, W25N01G, W25Q128FV |
+
+`USE_GYRO_CLK`(외부 클럭, `resource GYRO_CLK` 가 있으면 필수) 도 함께 가져온다.
+각 칩은 I2C/SPI 변형 매크로가 따로 있으므로 **블록 전체를 통째로** 옮기는 것이 안전하다.
+
+target.mk 는 개별 파일을 나열하는 대신 와일드카드로 전부 포함시킨다.
+
+```makefile
+TARGET_SRC = \
+    $(addprefix drivers/accgyro/,$(notdir $(wildcard $(SRC_DIR)/drivers/accgyro/*.c))) \
+    $(ROOT)/lib/main/BoschSensortec/BMI270-Sensor-API/bmi270_maximum_fifo.c \
+    $(addprefix drivers/barometer/,$(notdir $(wildcard $(SRC_DIR)/drivers/barometer/*.c))) \
+    $(addprefix drivers/compass/,$(notdir $(wildcard $(SRC_DIR)/drivers/compass/*.c)))
+```
+
+이 방식은 §5.5 표 대신 **드라이버 일괄 포함**이므로 §5.6 의 개별 주의사항(BMI270 라이브러리 소스)도
+위 `bmi270_maximum_fifo.c` 한 줄로 함께 해결된다.
+
+**칩을 특정하고 싶다면** 실물 보드 CLI 에서 확인하는 방법이 가장 확실하다.
+
+```
+status        # 탐지된 자이로/기압계 이름이 그대로 출력된다
+```
+
+> **주의**: config 의 리소스만 보고 칩을 단정하지 말 것.
+> 예를 들어 `resource GYRO_CLK`(→ ICM426xx 계열) 와 `resource ACC_CS`(→ BMI088 계열, 듀얼 CS)가
+> 한 config 에 동시에 나타날 수 있다. 이는 두 칩을 다 쓴다는 뜻이 아니라
+> **어느 리비전이 와도 자동탐지되도록 핀이 예약되어 있다**는 의미다.
+
+#### 참고: 유니파이드 타겟 디렉토리 구조
+
+`src/main/target/STM32_UNIFIED/` 는 특이한 구조라 알아두면 혼동이 없다.
+
+```
+STM32_UNIFIED/
+├── STM32_UNIFIED.nomk   ← 0바이트. 이 이름으로는 빌드 금지 표시
+├── STM32F405.mk         ← 0바이트
+├── STM32F7X2.mk         ← 0바이트 (나머지 MCU도 동일)
+├── target.c             ← 내용 없음 (타이머는 CLI 로 설정)
+├── target.h             ← 모든 센서 #define 이 여기 집중
+└── target.mk            ← MCU 이름으로 분기 + 드라이버 와일드카드
+```
+
+- `.mk` 가 **0바이트여도** `make/targets_list.mk` 규칙에 의해 ALT 타겟으로 등록된다.
+  그래서 `make TARGET=STM32F7X2` 가 동작한다. 실제 설정은 `target.mk` 가
+  `ifneq ($(findstring STM32F7X2,$(TARGET)),)` 로 분기해 처리한다.
+- `.nomk` 파일은 `NOBUILD_TARGETS` 에 등록되어 `make TARGET=STM32_UNIFIED` 를 막는다.
+  실제로 실행하면 다음과 같이 거부된다.
+  ```
+  The target specified, STM32_UNIFIED, cannot be built.
+  Use one of the ALT targets: STM32F405 STM32F411 STM32F745 STM32F7X2 STM32G47X STM32H743.
+  ```
+- `target.c` 가 비어 있는 이유는 `USE_UNIFIED_TARGET` 때문이다.
+  이 매크로가 정의되면 `drivers/timer.h:137` 에서 `timerHardware[]` **선언 자체가 사라진다.**
+  타이머/DMA 매핑은 전부 **CLI 의 `resource` / `timer` / `dma` 명령으로 런타임 설정**되며,
+  `.config` 의 `timer` / `dma` 섹션이 바로 그 명령들이다.
+
+> **혼동 주의**: `USE_TIMER_MGMT` 는 `common_pre.h` 에서 **모든 타겟(F4/F7/G4/H7)에 켜져 있다.**
+> 유니파이드 타겟만의 특징이 아니다. 레거시 타겟도 런타임 타이머 재할당을 지원한다.
+> 둘의 차이는 **기본값의 출처**다.
+> - 레거시: `pg/timerio.c` 의 `pgResetFn_timerIOConfig()` 가
+>   `#if defined(USE_TIMER_MGMT) && !defined(USE_UNIFIED_TARGET)` 조건으로
+>   **`target.c` 의 `timerHardware[]` 를 읽어 기본 매핑을 채운다.**
+> - 유니파이드: 기본값 없음. config 를 적용하기 전에는 타이머 매핑이 비어 있다.
+>
+> 즉 레거시 타겟의 `target.c` 는 "**공장 기본 타이머 매핑**" 역할을 한다.
+> 그래서 §3 의 `DEF_TIM` 작성이 중요하다.
 
 ### 4.3 resource → #define 변환표
 
@@ -333,8 +449,11 @@ ADC DMA: `.config` 의 `dma ADC 1 0` → `#define ADC1_DMA_OPT 0`
 `.config` 의 `feature XXX` 라인을 모아 하나로 만든다.
 
 ```c
-#define DEFAULT_FEATURES        (FEATURE_OSD | FEATURE_TELEMETRY | FEATURE_SOFTSERIAL)
+#define DEFAULT_FEATURES        (FEATURE_OSD | FEATURE_TELEMETRY)
 ```
+
+`.config` 에 `feature SOFTSERIAL` 이 있어도 **변환하지 않는다.**
+Rotorflight 는 소프트시리얼을 사용하지 않으므로 `FEATURE_SOFTSERIAL` 을 넣지 않는다. (§4.6)
 
 `feature RX_SERIAL` 은 `DEFAULT_FEATURES` 가 아니라 아래로 변환한다.
 
@@ -346,23 +465,34 @@ ADC DMA: `.config` 의 `dma ADC 1 0` → `#define ADC1_DMA_OPT 0`
 
 > `DEFAULT_RX_TYPE` / `RX_TYPE_SERIAL` 은 INAV 매크로다. Rotorflight 에서는 동작하지 않으니 쓰지 않는다.
 
-### 4.6 시리얼 포트 개수
+### 4.6 시리얼 포트 개수 (소프트시리얼 사용 안 함)
+
+> **Rotorflight 는 소프트시리얼을 사용하지 않는다.**
+> 코드에 `USE_SOFTSERIAL1` / `USE_SOFTSERIAL2` 구현 자체는 남아 있지만 실사용하지 않으므로
+> **타겟 파일에 소프트시리얼 관련 정의를 넣지 않는다.**
+>
+> 넣지 말아야 할 것: `USE_SOFTSERIAL1`, `USE_SOFTSERIAL2`,
+> `SOFTSERIAL1_TX_PIN`, `SOFTSERIAL1_RX_PIN`, `SOFTSERIAL2_TX_PIN`, `SOFTSERIAL2_RX_PIN`,
+> `FEATURE_SOFTSERIAL`, 그리고 소프트시리얼 전용 `TIM_USE_ANY` 타이머 항목.
+
+따라서 포트 개수는 하드웨어 포트만 세면 된다.
 
 ```
-SERIAL_PORT_COUNT = (USE_VCP 있으면 1) + USE_UARTn 개수 + USE_SOFTSERIALn 개수
+SERIAL_PORT_COUNT = (USE_VCP 있으면 1) + USE_UARTn 개수
 ```
 
-예: VCP + UART1~5 + SOFTSERIAL1,2 → `1 + 5 + 2 = 8`
+예: VCP + UART1~5 → `1 + 5 = 6`
 
 ```c
-#define SERIAL_PORT_COUNT       8
+#define SERIAL_PORT_COUNT       6
 ```
 
-값이 실제보다 작으면 포트가 사라지고, 크면 컴파일 에러(`excess elements in array initializer`)가 발생한다.
+**중요**: `SERIAL_PORT_COUNT` 는 `src/main/io/serial.c` 의 `serialPortIdentifiers` 배열에
+실제로 생성되는 `#ifdef` entry 수와 **정확히 일치**해야 한다.
+값이 작으면 포트가 누락되고, 크면 컴파일 에러(`excess elements in array initializer`)가 난다.
 
-**중요**: `SERIAL_PORT_COUNT`는 `src/main/io/serial.c` 의 `serialPortIdentifiers` 배열에 실제로 생성되는 `#ifdef` entry 수와 **정확히 일치**해야 한다. `USE_SOFTSERIAL2` 가 정의되어 있으면 반드시 `SERIAL_PORT_COUNT` 에 포함해야 하고, 포함하지 않으면 `SERIAL_PORT_SOFTSERIAL2` 가 빠져서 시리얼 포트가 누락된다. 반대로 `SERIAL_PORT_COUNT` 가 실제 entry 수보다 크면 컴파일 에러가 발생한다.
-
-확신이 없으면 `USE_SOFTSERIAL2` 를 제거하고 `SERIAL_PORT_COUNT` 를 조정하는 것이 안전하다.
+소프트시리얼을 정의하지 않으면 `SERIAL_PORT_SOFTSERIAL1/2` entry 가 생성되지 않으므로
+계산에서도 반드시 제외해야 한다. (`.config` 에 소프트시리얼 관련 항목이 있어도 무시)
 
 ### 4.7 IO 포트 마스크
 
@@ -403,7 +533,7 @@ SERIAL_PORT_COUNT = (USE_VCP 있으면 1) + USE_UARTn 개수 + USE_SOFTSERIALn �
 // Baro / Mag : 버스 + CS 또는 I2C + USE_*
 // Flash / SDCARD
 // OSD (MAX7456)
-// UART / SOFTSERIAL / SERIAL_PORT_COUNT / RX
+// UART / SERIAL_PORT_COUNT / RX   (소프트시리얼 없음)
 // ADC
 // DEFAULT_FEATURES / METER SOURCE
 // PINIO / ESCSERIAL
@@ -605,6 +735,13 @@ TARGET_SRC = \
 빌드 시 `target.mk` → `<ALT이름>.mk` 순으로 include 된다.
 단일 타겟만 만들 때는 필요 없다.
 
+- `<ALT이름>.mk` 는 **0바이트여도 된다.** 파일이 존재하기만 하면
+  `make/targets_list.mk` 가 그 파일명을 타겟 이름으로 등록한다.
+  이 경우 실제 설정은 `target.mk` 안에서 `$(TARGET)` 값으로 분기해 처리한다.
+  `STM32_UNIFIED` 가 이 방식을 쓴다. (§4.2 참고)
+- 반대로 특정 이름으로 빌드를 **막고 싶으면** `<이름>.nomk` 빈 파일을 둔다.
+  `NOBUILD_TARGETS` 에 등록되어 빌드 시 에러로 거부된다.
+
 ---
 
 ## 6. 완전 예시 — `AIKO-AIKONF7.config` → 타겟 `AIKONF7`
@@ -715,7 +852,7 @@ set pinio_box = 40,0,0,0
 | SPI1 | 자이로 (CS PA4, EXTI PC4) |
 | SPI2 | MAX7456 OSD (CS PB12) — `max7456_spi_bus = 2` |
 | SPI3 | 기압계(CS PB2) + 플래시(CS PB0) — `baro_spi_device = 3`, `flash_spi_bus = 3` |
-| UART | 1~5 (5개), 소프트시리얼 없음 → `SERIAL_PORT_COUNT = 1 + 5 = 6` |
+| UART | 1~5 (5개), 소프트시리얼 미사용 → `SERIAL_PORT_COUNT = VCP 1 + UART 5 = 6` |
 | 타이머 채널 | 11개 → `USABLE_TIMER_CHANNEL_COUNT 11` |
 | 사용 타이머 | TIM2, TIM3, TIM4, TIM8, TIM11, TIM12 |
 | 사용 포트 | A, B, C 전체 + PD2 |
@@ -904,9 +1041,8 @@ const timerHardware_t timerHardware[USABLE_TIMER_CHANNEL_COUNT] = {
 };
 ```
 
-> 헬리콥터로 쓸 경우: 위 `MOTOR1~8` 중 실제 배선에 맞춰
-> 메인/테일 모터만 `TIM_USE_MOTOR` 로 두고 나머지를 `TIM_USE_SERVO` 로 바꾼다.
-> 예) MOTOR1→모터, MOTOR2→모터(테일), MOTOR3~6→`TIM_USE_SERVO`(스와시 3 + 테일 1)
+> 위 결과는 `.config` 의 `resource` / `timer` / `dma` 를 그대로 옮긴 것이다.
+> 출력 배치를 다르게 가져가야 한다면 타이머 채널과 DMA 할당을 직접 확인한 뒤 수동으로 수정한다. (§3.5)
 
 ---
 
@@ -953,8 +1089,11 @@ Creating HEX ./obj/rotorflight_4.6.0_AIKONF7.hex
 - [ ] `USED_TIMERS` 에 target.c 에 등장한 TIMx 가 전부 있고, 없는 것은 빠져 있음
 - [ ] `DEF_TIM` 인자 수가 MCU에 맞음 (F4/F7=6, G4/H7=7)
 - [ ] 모든 핀이 `Pxn` 형식 (`C06`, `D02` 같은 config 표기가 남아 있으면 컴파일 에러)
-- [ ] `SERIAL_PORT_COUNT` = VCP + UART + SOFTSERIAL 합계
+- [ ] `SERIAL_PORT_COUNT` = VCP + UART 합계 (소프트시리얼 제외)
+- [ ] `USE_SOFTSERIALn` / `SOFTSERIALn_*_PIN` / `FEATURE_SOFTSERIAL` 이 들어가 있지 않음
 - [ ] `USE_GYRO` / `USE_ACC` / `USE_BARO` 등 상위 스위치 포함
+- [ ] (유니파이드 config 인 경우) §4.2 방법 A/B 중 어느 쪽인지 확인했고,
+      B 라면 센서 드라이버가 전부 포함되어 자동탐지가 가능한 상태인가
 - [ ] SPI 인스턴스 배정이 `.config` 의 `*_spi_bus` / `*_spi_device` 값과 일치
 - [ ] 사용하는 GPIO 포트가 `TARGET_IO_PORTx` 에 모두 열려 있음
 
@@ -971,7 +1110,7 @@ Creating HEX ./obj/rotorflight_4.6.0_AIKONF7.hex
 | `'C06' undeclared` 류 | 핀 이름을 `PC6` 로 변환하지 않음 |
 | `DEF_TIM` 인자 개수 에러 | G4/H7 인데 6인자로 작성 (또는 그 반대) |
 | 빌드는 되는데 센서 인식 안 됨 | `USE_GYRO`/`USE_ACC` 등 상위 스위치 누락, CS/버스 매크로 오타 |
-| `excess elements in array initializer` (serial.c) | `SERIAL_PORT_COUNT` 가 `serialPortIdentifiers` 의 실제 `#ifdef` entry 수와 불일치. `USE_SOFTSERIAL2` 포함 여부를 확인하고 `SERIAL_PORT_COUNT` 를 조정 |
+| `excess elements in array initializer` (serial.c) | `SERIAL_PORT_COUNT` 가 `serialPortIdentifiers` 의 실제 `#ifdef` entry 수보다 큼. 소프트시리얼을 쓰지 않으므로 `VCP + UART` 개수로 다시 계산 (§4.6) |
 
 ---
 
@@ -984,10 +1123,20 @@ Creating HEX ./obj/rotorflight_4.6.0_AIKONF7.hex
    `ADC_CHANNEL_n_PIN`, `VBAT_ADC_CHANNEL`, `CURRENT_METER_ADC_CHANNEL`,
    `BUS_SPI1` 형식의 `*_SPI_BUS`, `ICM42605_CS_PIN`, `SYSTEM_HSE_MHZ`
 3. **`.config` 의 `NONE` 리소스는 전부 무시**한다.
-4. **Rotorflight 는 헬리콥터 펌웨어**다. `.config` 원본은 멀티로터용이므로
-   모터/서보 배치를 실제 기체에 맞게 조정해야 한다 (§3.5).
+   마찬가지로 **소프트시리얼 관련 항목도 전부 무시**한다.
+   Rotorflight 는 소프트시리얼을 사용하지 않으므로 `USE_SOFTSERIALn`, `SOFTSERIALn_TX/RX_PIN`,
+   `FEATURE_SOFTSERIAL`, 소프트시리얼용 타이머 항목을 타겟 파일에 넣지 않는다. (§4.6)
+4. **출력(모터/서보) 배치는 `.config` 대로 변환만 한다.**
+   배치를 바꾸는 작업은 타이머 채널 공유와 DMA 할당을 직접 확인해야 하므로
+   이 문서의 자동 변환 범위 밖이다. 필요하면 사용자가 직접 검토·수정한다 (§3.5).
 5. `common_pre.h` 가 플래시 용량에 따라 `USE_LED_STRIP`, `USE_CAMERA_CONTROL`,
    `USE_PINIO`, `USE_TELEMETRY`, `USE_SERVOS` 등을 자동 정의한다.
    target.h 에서 중복 정의할 필요는 없다(해도 무해).
 6. 기존 타겟 디렉토리를 복사해서 시작하지 말 것. 오래된 타겟에는
    위 2번의 미사용/무효 매크로가 남아 있어 그대로 따라 하면 동작하지 않는 설정이 생긴다.
+   단 **§4.2 방법 B**(유니파이드 config 로 레거시 타겟 만들기)에서
+   `STM32_UNIFIED/target.h` 의 센서 `#define` 블록을 가져오는 것은 예외로 허용한다.
+   이 파일은 현행 유지되는 기준 파일이다.
+7. **`.config` 에 `#define USE_*` 가 없으면 칩을 추측해서 만들지 말 것.**
+   리소스 핀(`GYRO_CLK`, `ACC_CS` 등)은 여러 칩 리비전을 위해 예약된 것일 수 있다.
+   §4.2 의 분기 절차를 따르고, 확실히 하려면 실물 CLI `status` 로 확인한다.
