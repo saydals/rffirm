@@ -88,9 +88,12 @@ typedef struct {
     filter_t headspeedFilter;
     difFilter_t yawInertiaFilter;
 
+    pt1Filter_t collDynamicFilter;
+
     float yawCollectiveFFGain;
     float yawCyclicFFGain;
     float yawInertiaGain;
+    float yawCollectiveDynamicGain;
 
     float pitchCollectiveFFGain;
 
@@ -182,6 +185,8 @@ ADJFUN_DECLARE(YAW_CW_GAIN)
 ADJFUN_DECLARE(YAW_CCW_GAIN)
 ADJFUN_DECLARE(YAW_CYCLIC_FF)
 ADJFUN_DECLARE(YAW_COLLECTIVE_FF)
+ADJFUN_DECLARE(YAW_COLLECTIVE_DYN)
+ADJFUN_DECLARE(YAW_COLLECTIVE_DECAY)
 ADJFUN_DECLARE(PITCH_COLLECTIVE_FF)
 ADJFUN_DECLARE(PITCH_GYRO_CUTOFF)
 ADJFUN_DECLARE(ROLL_GYRO_CUTOFF)

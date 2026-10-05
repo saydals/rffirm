@@ -394,6 +394,30 @@ void set_ADJUSTMENT_YAW_COLLECTIVE_FF(int value)
     pid.precomp.yawCollectiveFFGain = value / 100.0f;
 }
 
+int get_ADJUSTMENT_YAW_COLLECTIVE_DYN(void)
+{
+    return (int8_t)currentPidProfile->yaw_collective_dynamic_gain;
+}
+
+void set_ADJUSTMENT_YAW_COLLECTIVE_DYN(int value)
+{
+    currentPidProfile->yaw_collective_dynamic_gain = (uint8_t)(int8_t)value;
+    pid.precomp.yawCollectiveDynamicGain = (int8_t)value / 100.0f;
+}
+
+int get_ADJUSTMENT_YAW_COLLECTIVE_DECAY(void)
+{
+    return currentPidProfile->yaw_collective_dynamic_decay;
+}
+
+void set_ADJUSTMENT_YAW_COLLECTIVE_DECAY(int value)
+{
+    currentPidProfile->yaw_collective_dynamic_decay = value;
+    pt1FilterUpdate(&pid.precomp.collDynamicFilter,
+        100.0f / constrainf(value, 1, 250),
+        pid.freq);
+}
+
 int get_ADJUSTMENT_PITCH_COLLECTIVE_FF(void)
 {
     return currentPidProfile->pitch_collective_ff_gain;
@@ -569,6 +593,11 @@ static void INIT_CODE pidInitFilters(const pidProfile_t *pidProfile)
     lowpassFilterInit(&pid.precomp.headspeedFilter, LPF_PT2, 20, pid.freq, 0);
     difFilterInit(&pid.precomp.yawInertiaFilter, pidProfile->yaw_inertia_precomp_cutoff / 10.0f, pid.freq);
 
+    // Collective impulse (dynamic) filter: HPF fc = 100/decay Hz
+    pt1FilterInit(&pid.precomp.collDynamicFilter,
+        100.0f / constrainf(pidProfile->yaw_collective_dynamic_decay, 1, 250),
+        pid.freq);
+
     // Collective/cyclic deflection lowpass filters
     lowpassFilterInit(&pid.precomp.yawPrecompFilter, LPF_1ST_ORDER, 10, pid.freq, LPF_UPDATE);
 
@@ -688,6 +717,10 @@ void INIT_CODE pidLoadProfile(const pidProfile_t *pidProfile)
     pid.precomp.yawCollectiveFFGain = pidProfile->yaw_collective_ff_gain / 100.0f;
     pid.precomp.yawCyclicFFGain = pidProfile->yaw_cyclic_ff_gain / 100.0f;
     pid.precomp.yawInertiaGain = pidProfile->yaw_inertia_precomp_gain / 200.0f;
+    pid.precomp.yawCollectiveDynamicGain = (int8_t)pidProfile->yaw_collective_dynamic_gain / 100.0f;
+    pt1FilterUpdate(&pid.precomp.collDynamicFilter,
+        100.0f / constrainf(pidProfile->yaw_collective_dynamic_decay, 1, 250),
+        pid.freq);
 
     // Pitch precomp
     pid.precomp.pitchCollectiveFFGain = pidProfile->pitch_collective_ff_gain / 500.0f;
@@ -906,6 +939,11 @@ static void pidApplyPrecomp(void)
 
   //// Collective-to-Yaw Precomp
 
+    // Collective impulse (dynamic) component: HPF of collective deflection
+    const float collectiveLF = pt1FilterApply(&pid.precomp.collDynamicFilter, collectiveDeflection);
+    const float collectiveHF = collectiveDeflection - collectiveLF;
+    const float yawCollectiveHF = fabsf(collectiveHF) * pid.precomp.yawCollectiveDynamicGain;
+
     // Equivalent Average main rotor deflection
     const float mainDeflection =
       fabsf(collectiveDeflection) * pid.precomp.yawCollectiveFFGain +
@@ -917,8 +955,8 @@ static void pidApplyPrecomp(void)
     // Apply filter
     const float mainPrecomp = filterApply(&pid.precomp.yawPrecompFilter, mainDrag);
 
-    // Total precomp with direction
-    const float totalPrecomp = (mainPrecomp + torquePrecomp) * masterGain;
+    // Total precomp with direction (static drag + rotor inertia + collective impulse)
+    const float totalPrecomp = (mainPrecomp + torquePrecomp + yawCollectiveHF) * masterGain;
 
     // Add to YAW feedforward
     pid.data[FD_YAW].F += totalPrecomp;
@@ -929,6 +967,7 @@ static void pidApplyPrecomp(void)
     DEBUG(YAW_PRECOMP, 2, mainDeflection * 1000);
     DEBUG(YAW_PRECOMP, 3, collectiveDeflection * 1000);
     DEBUG(YAW_PRECOMP, 4, cyclicDeflection * 1000);
+    DEBUG(YAW_PRECOMP, 5, yawCollectiveHF * 1000);
     DEBUG(YAW_PRECOMP, 6, speedChange * 1000);
     DEBUG(YAW_PRECOMP, 7, torquePrecomp * 1000);
 

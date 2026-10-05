@@ -65,6 +65,12 @@
 #define I2C1_SCL                PB8
 #define I2C1_SDA                PB9
 
+// *************** Baro ****************************
+#define USE_BARO
+#define DEFAULT_BARO_BMP280
+#define USE_BARO_BMP280
+#define BARO_I2C_INSTANCE       I2CDEV_1
+
 // *************** UART ******************************
 #define USE_VCP
 #define USE_USB_DETECT

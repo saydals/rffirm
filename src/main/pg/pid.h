@@ -151,6 +151,11 @@ typedef struct pidProfile_s {
     pidRescueConfig_t   rescue;
     governorProfile_t   governor;
 
+    // Collective impulse (dynamic) precomp — appended at END to keep
+    // all existing EEPROM offsets stable. Stored U8, gain holds S8 pattern.
+    uint8_t             yaw_collective_dynamic_gain;
+    uint8_t             yaw_collective_dynamic_decay;
+
 } pidProfile_t;
 
 PG_DECLARE_ARRAY(pidProfile_t, PID_PROFILE_COUNT, pidProfiles);

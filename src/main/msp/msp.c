@@ -1966,6 +1966,9 @@ static bool mspProcessOutCommand(int16_t cmdMSP, sbuf_t *dst)
         /* Inertia precomps */
         sbufWriteU8(dst, currentPidProfile->yaw_inertia_precomp_gain);
         sbufWriteU8(dst, currentPidProfile->yaw_inertia_precomp_cutoff);
+        /* Collective impulse (dynamic) precomp */
+        sbufWriteU8(dst, currentPidProfile->yaw_collective_dynamic_gain);
+        sbufWriteU8(dst, currentPidProfile->yaw_collective_dynamic_decay);
         break;
 
     case MSP_RESCUE_PROFILE:
@@ -2988,6 +2991,11 @@ static mspResult_e mspProcessInCommand(mspDescriptor_t srcDesc, int16_t cmdMSP, 
         if (sbufBytesRemaining(src) >= 2) {
             currentPidProfile->yaw_inertia_precomp_gain = sbufReadU8(src);
             currentPidProfile->yaw_inertia_precomp_cutoff = sbufReadU8(src);
+        }
+        /* Collective impulse (dynamic) precomp */
+        if (sbufBytesRemaining(src) >= 2) {
+            currentPidProfile->yaw_collective_dynamic_gain = sbufReadU8(src);
+            currentPidProfile->yaw_collective_dynamic_decay = sbufReadU8(src);
         }
         /* Load new values */
         pidLoadProfile(currentPidProfile);

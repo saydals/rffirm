@@ -187,6 +187,8 @@ static const adjustmentConfig_t adjustmentConfigs[ADJUSTMENT_FUNCTION_COUNT] =
     ADJ_ENTRY(YAW_CCW_GAIN,                 0, 250),
     ADJ_ENTRY(YAW_CYCLIC_FF,                0, 250),
     ADJ_ENTRY(YAW_COLLECTIVE_FF,            0, 250),
+    ADJ_ENTRY(YAW_COLLECTIVE_DYN,            -125, 125),
+    ADJ_ENTRY(YAW_COLLECTIVE_DECAY,          1, 250),
 
     ADJ_ENTRY(PITCH_COLLECTIVE_FF,          0, 250),
 

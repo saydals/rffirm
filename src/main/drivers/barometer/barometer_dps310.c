@@ -70,6 +70,7 @@
 
 
 #define DPS310_ID_REV_AND_PROD_ID       (0x10)
+#define SPL06_003_CHIP_ID               (0x11)
 
 #define DPS310_RESET_BIT_SOFT_RST       (0x09)    // 0b1001
 
@@ -170,7 +171,7 @@ static bool deviceConfigure(const extDevice_t *dev)
     // 1. Read the pressure calibration coefficients (c00, c10, c20, c30, c01, c11, and c21) from the Calibration Coefficient register.
     //   Note: The coefficients read from the coefficient register are 2's complement numbers.
     // Do the read of the coefficients in multiple parts, as the chip will return a read failure when trying to read all at once over I2C.
-#define COEFFICIENT_LENGTH 18
+#define COEFFICIENT_LENGTH 22
 #define READ_LENGTH (COEFFICIENT_LENGTH / 2)
 
     uint8_t coef[COEFFICIENT_LENGTH];
@@ -302,7 +303,7 @@ static bool deviceDetect(const extDevice_t *dev)
 
         bool ack = busReadBuf(dev, DPS310_REG_ID, chipId, 1);
 
-        if (ack && chipId[0] == DPS310_ID_REV_AND_PROD_ID) {
+        if (ack && (chipId[0] == DPS310_ID_REV_AND_PROD_ID || chipId[0] == SPL06_003_CHIP_ID)) {
             return true;
         }
     };

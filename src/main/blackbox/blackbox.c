@@ -1695,6 +1695,8 @@ static bool blackboxWriteSysinfo(void)
                                                                             currentPidProfile->yaw_collective_ff_gain);
         BLACKBOX_PRINT_HEADER_LINE("yaw_inertia_precomp", "%d,%d",          currentPidProfile->yaw_inertia_precomp_gain,
                                                                             currentPidProfile->yaw_inertia_precomp_cutoff);
+        BLACKBOX_PRINT_HEADER_LINE("yaw_impulse_precomp", "%d,%d",          (int8_t)currentPidProfile->yaw_collective_dynamic_gain,
+                                                                            currentPidProfile->yaw_collective_dynamic_decay);
         BLACKBOX_PRINT_HEADER_LINE("yaw_tta", "%d,%d",                      currentPidProfile->governor.tta_gain,
                                                                             currentPidProfile->governor.tta_limit);
         BLACKBOX_PRINT_HEADER_LINE("hsi_gain", "%d,%d",                     currentPidProfile->pid[PID_ROLL].O,

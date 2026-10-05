@@ -28,14 +28,17 @@
 #include "drivers/timer_def.h"
 
 const timerHardware_t timerHardware[USABLE_TIMER_CHANNEL_COUNT] = {
-    DEF_TIM(TIM9,  CH2,  PA3,  TIM_USE_PPM,   0, 0), // PPM
+    DEF_TIM(TIM9,  CH2, PA3,  TIM_USE_PPM,      0, 0), // PPM
 
-    DEF_TIM(TIM8,  CH4,  PC9,  TIM_USE_MOTOR, 0, 0), // S1 MOTOR
-    DEF_TIM(TIM1,  CH3N, PB15, TIM_USE_SERVO, 0, 0), // SERVO1
-    DEF_TIM(TIM1,  CH1,  PA8,  TIM_USE_SERVO, 0, 0), // SERVO2
-    DEF_TIM(TIM2,  CH4,  PB11, TIM_USE_SERVO, 0, 0), // SERVO3
-    DEF_TIM(TIM8,  CH3,  PC8,  TIM_USE_SERVO, 0, 0), // SERVO4
+    DEF_TIM(TIM8,  CH4, PC9,  TIM_USE_MOTOR,    0, 0), // MOTOR1
+    DEF_TIM(TIM8,  CH3, PC8,  TIM_USE_MOTOR,    0, 0), // MOTOR2
 
-    DEF_TIM(TIM3,  CH4,  PB1,  TIM_USE_LED,   0, 0), // LED strip
-    DEF_TIM(TIM5,  CH3,  PA2,  TIM_USE_ANY,   0, 0), // TX2 softserial1
+    DEF_TIM(TIM1,  CH3N, PB15, TIM_USE_SERVO,   0, 1), // SERVO1
+    DEF_TIM(TIM1,  CH1,  PA8,  TIM_USE_SERVO,   0, 1), // SERVO2
+    DEF_TIM(TIM2,  CH4,  PB11, TIM_USE_SERVO,   0, 0), // SERVO3
+    DEF_TIM(TIM2,  CH3,  PB10, TIM_USE_SERVO,   0, 0), // SERVO4
+
+    DEF_TIM(TIM3,  CH4,  PB1,  TIM_USE_LED,     0, 0), // LED_STRIP
+
+    DEF_TIM(TIM11, CH1,  PB9,  TIM_USE_BEEPER,  0, 0), // BEEPER
 };

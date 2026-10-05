@@ -20,8 +20,8 @@
 
 #pragma once
 
-#define TARGET_BOARD_IDENTIFIER "MKF4T"
-#define USBD_PRODUCT_STRING  "MatekF405TE"
+#define TARGET_BOARD_IDENTIFIER "M405"
+#define USBD_PRODUCT_STRING     "MATEKF405TE"
 
 #define LED0_PIN                PA14
 #define LED1_PIN                PA13
@@ -30,7 +30,8 @@
 #define BEEPER_PIN              PB9
 #define BEEPER_INVERTED
 
-#define ENABLE_DSHOT_DMAR       DSHOT_DMAR_ON
+#define ENABLE_DSHOT_DMAR       DSHOT_DMAR_AUTO
+#define DSHOT_BITBANG_DEFAULT   DSHOT_BITBANG_AUTO
 
 // *************** Gyro & ACC **********************
 #define USE_SPI
@@ -42,35 +43,28 @@
 
 #define GYRO_1_CS_PIN           PC14
 #define GYRO_1_SPI_INSTANCE     SPI1
-
-#define GYRO_1_CS_PIN           PC14
-#define GYRO_1_SPI_INSTANCE     SPI1
-
 #define GYRO_1_EXTI_PIN         PC15
+#define GYRO_1_ALIGN            CW270_DEG_FLIP
 
 #define USE_GYRO
 #define USE_GYRO_SPI_ICM42605
-#define ICM42605_CS_PIN         PC14
-#define GYRO_1_ALIGN            CW90_DEG_FLIP
-
 #define USE_ACC
 #define USE_ACC_SPI_ICM42605
 
-// *************** Baro **************************
+// *************** I2C *******************************
 #define USE_I2C
 #define USE_I2C_DEVICE_1
+
 #define I2C1_SCL                PB8
 #define I2C1_SDA                PB7
 
+// *************** Baro ****************************
 #define USE_BARO
+#define DEFAULT_BARO_DPS310
 #define USE_BARO_DPS310
+#define BARO_I2C_INSTANCE       I2CDEV_1
 
-#define USE_RANGEFINDER
-#define RANGEFINDER_I2C_BUS     BUS_I2C1
-#define PITOT_I2C_BUS           BUS_I2C1
-#define TEMPERATURE_I2C_BUS     BUS_I2C1
-
-// *************** UART *****************************
+// *************** UART ******************************
 #define USE_VCP
 
 #define USE_UART1
@@ -93,48 +87,42 @@
 #define UART5_TX_PIN            PC12
 #define UART5_RX_PIN            PD2
 
-#define USE_SOFTSERIAL1
-#define SOFTSERIAL_1_TX_PIN     PA2
-#define SOFTSERIAL_1_RX_PIN     PA2
+#define USE_UART6
+#define UART6_TX_PIN            PC6
+#define UART6_RX_PIN            PC7
 
-#define SERIAL_PORT_COUNT       8
+#define SERIAL_PORT_COUNT       7
 
-#define DEFAULT_RX_TYPE         RX_TYPE_SERIAL
-#define SERIALRX_PROVIDER       SERIALRX_CRSF
+#define DEFAULT_RX_FEATURE      FEATURE_RX_SERIAL
+#define SERIALRX_PROVIDER       SERIALRX_SBUS
 #define SERIALRX_UART           SERIAL_PORT_USART1
 
-// *************** ADC ***************************
+// *************** ADC *******************************
 #define USE_ADC
-#define ADC_INSTANCE                ADC1
-#define ADC1_DMA_OPT                0
-#define ADC_CHANNEL_1_PIN           PC4
-#define VBAT_ADC_CHANNEL            ADC_CHN_1
-#define ADC_CHANNEL_2_PIN           PC5
-#define CURRENT_METER_ADC_CHANNEL   ADC_CHN_2
-#define ADC_CHANNEL_3_PIN           PB0
-#define RSSI_ADC_CHANNEL            ADC_CHN_3
+#define ADC_INSTANCE            ADC1
+#define ADC1_DMA_OPT            1
 
-// *************** FLASH **************************
-#define USE_FLASHFS
-#define USE_FLASH_M25P16
-#define FLASH_CS_PIN            PC13
-#define FLASH_SPI_INSTANCE      SPI1
+#define VBAT_ADC_PIN            PC4
+#define CURRENT_METER_ADC_PIN   PC5
+#define RSSI_ADC_PIN            PB0
+#define EXTERNAL1_ADC_PIN       PC0
 
-// *************** others  ************************
-#define DEFAULT_FEATURES   (FEATURE_OSD | FEATURE_TELEMETRY | FEATURE_SOFTSERIAL)
 #define DEFAULT_VOLTAGE_METER_SOURCE    VOLTAGE_METER_ADC
 #define DEFAULT_CURRENT_METER_SOURCE    CURRENT_METER_ADC
-#define CURRENT_METER_SCALE_DEFAULT 150
 
+// *************** Features **************************
+#define DEFAULT_FEATURES        (FEATURE_LED_STRIP)
+
+// *************** PINIO **************************
+#define PINIO1_PIN              PA4
+#define PINIO2_PIN              PB5
+
+// *************** GPIO ******************************
 #define TARGET_IO_PORTA         0xffff
 #define TARGET_IO_PORTB         0xffff
 #define TARGET_IO_PORTC         0xffff
 #define TARGET_IO_PORTD         (BIT(2))
 
-#define USABLE_TIMER_CHANNEL_COUNT 12
-#define USED_TIMERS             (TIM_N(1)|TIM_N(2)|TIM_N(3)|TIM_N(4)|TIM_N(5)|TIM_N(8)|TIM_N(9))
-
-#define MAX_PWM_OUTPUT_PORTS    5
-
-#define USE_DSHOT
-#define USE_ESC_SENSOR
+// *************** Timers ****************************
+#define USABLE_TIMER_CHANNEL_COUNT 9
+#define USED_TIMERS             (TIM_N(1) | TIM_N(2) | TIM_N(3) | TIM_N(8) | TIM_N(9) | TIM_N(11))

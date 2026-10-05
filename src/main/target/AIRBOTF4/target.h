@@ -88,28 +88,21 @@
 
 #define USE_UART1
 #define UART1_RX_PIN            PA10
-#define UART1_TX_PIN            PA9
+#define UART1_TX_PIN           PA9
 
 #define USE_UART3
 #define UART3_RX_PIN            PB11
-#define UART3_TX_PIN            PB10
 
-#define USE_UART4
-#define UART4_RX_PIN            PA1
-#define UART4_TX_PIN            PA0
+#define SERIAL_PORT_COUNT       3
 
-#define USE_UART6
-#define UART6_RX_PIN            PC7
-#define UART6_TX_PIN            PC6
-
-#define USE_SOFTSERIAL1
-#define USE_SOFTSERIAL2
-
-#define SERIAL_PORT_COUNT       7
+// Use MCU-internal RX/TX inversion (USART_CR2) instead of an external
+// inverter. This lets SBUS invert only RX while a shared TX pin (PB10, used
+// as MOTOR 1) stays normal.
+#define USE_UART_HARDWARE_INVERSION
 
 #define DEFAULT_RX_FEATURE      FEATURE_RX_SERIAL
 #define SERIALRX_PROVIDER       SERIALRX_SBUS
-#define SERIALRX_UART           SERIAL_PORT_USART1
+#define SERIALRX_UART           SERIAL_PORT_USART3
 
 // *************** ADC *****************************
 #define USE_ADC
@@ -119,7 +112,7 @@
 #define VBAT_ADC_PIN            PC2
 #define CURRENT_METER_ADC_PIN   PC1
 
-#define DEFAULT_FEATURES        (FEATURE_OSD | FEATURE_TELEMETRY | FEATURE_SOFTSERIAL)
+#define DEFAULT_FEATURES        (FEATURE_OSD)
 #define DEFAULT_VOLTAGE_METER_SOURCE    VOLTAGE_METER_ADC
 #define DEFAULT_CURRENT_METER_SOURCE    CURRENT_METER_ADC
 
@@ -136,5 +129,5 @@
 #define TARGET_IO_PORTC         0xffff
 #define TARGET_IO_PORTD         (BIT(2))
 
-#define USABLE_TIMER_CHANNEL_COUNT 13
-#define USED_TIMERS             (TIM_N(1)|TIM_N(2)|TIM_N(3)|TIM_N(4)|TIM_N(5)|TIM_N(8)|TIM_N(12))
+#define USABLE_TIMER_CHANNEL_COUNT 12
+#define USED_TIMERS             (TIM_N(2)|TIM_N(3)|TIM_N(4)|TIM_N(5)|TIM_N(8)|TIM_N(12))

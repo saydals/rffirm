@@ -38,7 +38,7 @@ typedef struct {
     uint8_t adjStep;
 } adjustmentRange_t;
 
-#define MAX_ADJUSTMENT_RANGE_COUNT 17
+#define MAX_ADJUSTMENT_RANGE_COUNT 32
 
 PG_DECLARE_ARRAY(adjustmentRange_t, MAX_ADJUSTMENT_RANGE_COUNT, adjustmentRanges);
 
