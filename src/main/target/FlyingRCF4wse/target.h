@@ -56,12 +56,14 @@
 #define USE_ACC
 #define USE_ACC_SPI_ICM42688P
 
-// *************** I2C ******************************* (external compass / baro)
+// *************** I2C ******************************* (onboard baro SPL06-001 @0x76 on I2C1, DPS310 compatible)
 #define USE_I2C
 #define USE_I2C_DEVICE_1
+#define USE_I2C_PULLUP
 
 #define I2C1_SCL                PB8
 #define I2C1_SDA                PB7
+#define I2C1_CLOCKSPEED         400
 
 // *************** Baro **************************** (onboard SPL06-001 @0x76, DPS310 compatible)
 #define USE_BARO
@@ -69,7 +71,7 @@
 #define USE_BARO_DPS310
 #define BARO_I2C_INSTANCE       I2CDEV_1
 
-// *************** Flash / SDCARD ********************
+// *************** UART ******************************
 #define USE_FLASHFS
 #define USE_FLASH_M25P16
 #define FLASH_CS_PIN            PC13
@@ -103,11 +105,7 @@
 #define UART5_TX_PIN            PC12
 #define UART5_RX_PIN            PD2
 
-#define USE_UART6
-#define UART6_TX_PIN            PC6
-#define UART6_RX_PIN            PC7
-
-#define SERIAL_PORT_COUNT       7
+#define SERIAL_PORT_COUNT       6
 
 #define DEFAULT_RX_FEATURE      FEATURE_RX_SERIAL
 #define SERIALRX_PROVIDER       SERIALRX_SBUS
@@ -145,4 +143,4 @@
 
 // *************** Timers ****************************
 #define USABLE_TIMER_CHANNEL_COUNT 8
-#define USED_TIMERS             (TIM_N(1) | TIM_N(2) | TIM_N(3) | TIM_N(8) | TIM_N(9))
+#define USED_TIMERS             (TIM_N(1) | TIM_N(2) | TIM_N(3) | TIM_N(8) | TIM_N(9) | TIM_N(11))
