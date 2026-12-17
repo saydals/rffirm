@@ -4995,6 +4995,33 @@ static void cliStatus(const char *cmdName, char *cmdline)
     cliPrintLinef("OSD: %s", lookupTableOsdDisplayPortDevice[displayPortDeviceType]);
 #endif
 
+#if defined(USE_GPS)
+    if (featureIsEnabled(FEATURE_GPS)) {
+        const uint32_t gpsDtMs = gpsData.lastLastMessage ? (gpsData.lastMessage - gpsData.lastLastMessage) : 0;
+#ifdef USE_GPS_UBLOX
+        if (gpsConfig()->provider == GPS_UBLOX) {
+            cliPrintLinef("GPS: version=%s, state=%u, rate=%uHz, dt=%ums, sats=%u, err=%u, to=%u, nack=%u",
+                gpsGetUbloxVersionStr(),
+                gpsData.state,
+                gpsData.updateRateHz,
+                (unsigned)gpsDtMs,
+                gpsSol.numSat,
+                (unsigned)gpsData.errors,
+                (unsigned)gpsData.timeouts,
+                gpsData.nackCount);
+        } else
+#endif
+        {
+            cliPrintLinef("GPS: state=%u, dt=%ums, sats=%u, err=%u, to=%u",
+                gpsData.state,
+                (unsigned)gpsDtMs,
+                gpsSol.numSat,
+                (unsigned)gpsData.errors,
+                (unsigned)gpsData.timeouts);
+        }
+    }
+#endif
+
     // Uptime and wall clock
 
     cliPrintf("System Uptime: %d seconds", millis() / 1000);

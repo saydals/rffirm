@@ -50,6 +50,18 @@ typedef struct gpsSolutionData_s {
     uint8_t numSat;
 } gpsSolutionData_t;
 
+// u-blox module generation, detected with UBX-MON-VER
+typedef enum {
+    UBX_VERSION_UNDEF = 0,
+    UBX_VERSION_M5,
+    UBX_VERSION_M6,
+    UBX_VERSION_M7,
+    UBX_VERSION_M8,
+    UBX_VERSION_M9,
+    UBX_VERSION_M10,
+    UBX_VERSION_COUNT
+} ubloxVersion_e;
+
 typedef struct gpsData_s {
     uint32_t errors;                // gps error counter - crc error/lost of data/sync etc..
     uint32_t timeouts;
@@ -66,6 +78,18 @@ typedef struct gpsData_s {
     ubloxAckState_e ackState;
     bool ubloxUsePVT;
     bool ubloxUseSAT;
+
+#ifdef USE_GPS_UBLOX
+    uint8_t tempBaudrateIndex;      // baud rate index currently being probed during detection
+    uint32_t lastMessageSent;       // time the last UBX command was sent (millis)
+    uint8_t platformVersion;        // ubloxVersion_e
+    bool ubloxM7orAbove;            // NAV-PVT capable
+    bool ubloxM8orAbove;            // NAV-SAT capable
+    bool ubloxM9orAbove;            // CFG-VALSET interface (M9, M10)
+    uint8_t monVerTries;            // MON-VER polls sent
+    uint8_t updateRateHz;           // navigation rate programmed into the module
+    uint16_t nackCount;             // UBX commands refused by the module (debug)
+#endif
 } gpsData_t;
 
 #define GPS_PACKET_LOG_ENTRY_COUNT 21 // To make this useful we should log as many packets as we can fit characters a single line of a OLED display.
@@ -134,6 +158,9 @@ void gpsUpdate(timeUs_t currentTimeUs);
 bool gpsNewFrame(uint8_t c);
 bool gpsIsHealthy(void); // Check for healthy communications
 bool gpsUsesFbusTransport(void);
+#ifdef USE_GPS_UBLOX
+const char *gpsGetUbloxVersionStr(void);
+#endif
 struct serialPort_s;
 void gpsEnablePassthrough(struct serialPort_s *gpsPassthroughPort);
 void onGpsNewData(void);
