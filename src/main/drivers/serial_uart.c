@@ -267,6 +267,7 @@ static uint8_t uartRead(serialPort_t *instance)
     return ch;
 }
 
+#if 0
 static void uartBeginWrite(serialPort_t *instance)
 {
     uartPort_t *uartPort = (uartPort_t *)instance;
@@ -298,6 +299,7 @@ static void uartWriteBuf(serialPort_t *instance, const void *data, int count)
         count -= chunkSize;
     }
 }
+#endif
 
 static void uartWrite(serialPort_t *instance, uint8_t ch)
 {
@@ -325,6 +327,7 @@ static void uartWrite(serialPort_t *instance, uint8_t ch)
     }
 }
 
+#if 0
 static void uartEndWrite(serialPort_t *instance)
 {
     uartPort_t *uartPort = (uartPort_t *)instance;
@@ -342,6 +345,7 @@ static void uartEndWrite(serialPort_t *instance)
 #endif
     }
 }
+#endif
 
 const struct serialPortVTable uartVTable[] = {
     {
@@ -354,9 +358,9 @@ const struct serialPortVTable uartVTable[] = {
         .setMode = uartSetMode,
         .setCtrlLineStateCb = NULL,
         .setBaudRateCb = NULL,
-        .writeBuf = uartWriteBuf,
-        .beginWrite = uartBeginWrite,
-        .endWrite = uartEndWrite,
+        .writeBuf = NULL,
+        .beginWrite = NULL,
+        .endWrite = NULL,
     }
 };
 
