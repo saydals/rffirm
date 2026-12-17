@@ -347,7 +347,7 @@ static void crsfFrameGps(sbuf_t *dst)
     sbufWriteS32BE(dst, gpsSol.llh.lon);
     sbufWriteU16BE(dst, (gpsSol.groundSpeed * 36 + 50) / 100); // cm/s
     sbufWriteU16BE(dst, gpsSol.groundCourse * 10); // degrees * 10
-    sbufWriteU16BE(dst, getEstimatedAltitudeCm() / 100 + 1000);
+    sbufWriteU16BE(dst, gpsSol.llh.altCm / 100 + 1000); // GPS altitude cm → m + 1000 offset
     sbufWriteU8(dst, gpsSol.numSat);
 }
 
